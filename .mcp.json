@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "copy-nvim": {
+      "command": "node",
+      "args": [
+        "./scripts/copy-nvim-proxy.js"
+      ],
+      "cwd": "."
+    }
+  }
+}
