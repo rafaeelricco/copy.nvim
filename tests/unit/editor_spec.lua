@@ -154,4 +154,23 @@ describe("editor context", function()
     assert.is_string(err)
     vim.fn.delete(outside_root, "rf")
   end)
+
+  it("treats backslash paths as under cwd and emits forward slashes", function()
+    local rel = editor._relative_under_cwd("C:\\proj", "C:\\proj\\docs\\guides\\a.md")
+    assert.equals("docs/guides/a.md", rel)
+  end)
+
+  it("rejects paths outside cwd when separators differ", function()
+    local rel = editor._relative_under_cwd("C:\\proj", "C:\\other\\a.md")
+    assert.is_nil(rel)
+  end)
+
+  it("matches drive letter case on Windows only", function()
+    local rel = editor._relative_under_cwd("C:/proj", "c:/proj/a.md")
+    if vim.fn.has("win32") == 1 or vim.fn.has("win64") == 1 then
+      assert.equals("a.md", rel)
+    else
+      assert.is_nil(rel)
+    end
+  end)
 end)

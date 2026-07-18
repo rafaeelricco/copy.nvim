@@ -23,9 +23,25 @@ const TOOL_DESCRIPTIONS = {
   get_workspace_folders: "Return Neovim workspace folders from cwd and LSP clients.",
 };
 
-export function bridgeStatePath(env = process.env) {
-  return env.COPY_NVIM_BRIDGE_STATE
-    ?? path.join(env.XDG_STATE_HOME ?? path.join(os.homedir(), ".local", "state"), "nvim", "copy.nvim", "bridge.json");
+export function bridgeStatePath(env = process.env, platform = process.platform) {
+  if (env.COPY_NVIM_BRIDGE_STATE) {
+    return env.COPY_NVIM_BRIDGE_STATE;
+  }
+
+  const isWin = platform === "win32";
+  const nvimStateName = isWin ? "nvim-data" : "nvim";
+
+  if (env.XDG_STATE_HOME) {
+    return path.join(env.XDG_STATE_HOME, nvimStateName, "copy.nvim", "bridge.json");
+  }
+
+  if (isWin) {
+    const localAppData =
+      env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local");
+    return path.join(localAppData, "nvim-data", "copy.nvim", "bridge.json");
+  }
+
+  return path.join(os.homedir(), ".local", "state", "nvim", "copy.nvim", "bridge.json");
 }
 
 export function toolDefinitions() {
