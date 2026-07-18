@@ -3,6 +3,8 @@ vim.opt.swapfile = false
 vim.opt.shadafile = "NONE"
 vim.opt.shortmess:append("I")
 vim.opt.more = false
+-- Avoid runtime ftplugins (e.g. markdown treesitter) blowing up headless tests.
+vim.cmd("filetype plugin indent off")
 
 local plenary_path = vim.fn.expand("~/.local/share/nvim/lazy/plenary.nvim")
 if vim.fn.isdirectory(plenary_path) == 1 then
@@ -114,21 +116,24 @@ function _G.it(name, fn)
       hook()
     end
     fn()
+  end)
+  local after_ok, after_err = pcall(function()
     local after_hooks = all_hooks("after")
     for index = #after_hooks, 1, -1 do
       after_hooks[index]()
     end
   end)
-  if ok then
+  if ok and after_ok then
     print("ok - " .. name)
   else
     failures = failures + 1
-    print("not ok - " .. name .. ": " .. tostring(err))
+    print("not ok - " .. name .. ": " .. tostring(not ok and err or after_err))
   end
 end
 
 vim.api.nvim_create_user_command("PlenaryBustedDirectory", function(opts)
-  local files = vim.fn.globpath(opts.args, "**/*_spec.lua", false, true)
+  local root = vim.fn.fnamemodify(opts.args, ":p")
+  local files = vim.fn.globpath(root, "**/*_spec.lua", false, true)
   table.sort(files)
   for _, file in ipairs(files) do
     dofile(file)
