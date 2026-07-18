@@ -149,22 +149,56 @@ local function real_path(path)
   return vim.fn.resolve(absolute_path(path))
 end
 
----@param cwd string
----@param file_path string
+---@param path string
+---@return string
+local function normalize_slashes(path)
+  return (path:gsub("\\", "/"))
+end
+
+---@return boolean
+local function is_windows()
+  return vim.fn.has("win32") == 1 or vim.fn.has("win64") == 1
+end
+
+---@param path string
+---@return string
+local function path_for_compare(path)
+  local normalized = normalize_slashes(path)
+  if is_windows() then
+    return normalized:lower()
+  end
+  return normalized
+end
+
+---Return path of file relative to cwd, or nil if outside. Always uses `/`.
+---@param cwd_path string already-resolved absolute cwd
+---@param absolute_file_path string already-resolved absolute file path
 ---@return string|nil
-local function cwd_relative_path(cwd, file_path)
-  local cwd_path = real_path(cwd)
-  local absolute_file_path = real_path(file_path)
-  local cwd_prefix = cwd_path
+function M._relative_under_cwd(cwd_path, absolute_file_path)
+  local cwd_norm = normalize_slashes(cwd_path)
+  local file_norm = normalize_slashes(absolute_file_path)
+  local cwd_prefix = path_for_compare(cwd_norm)
   if cwd_prefix:sub(-1) ~= "/" then
     cwd_prefix = cwd_prefix .. "/"
   end
 
-  if absolute_file_path:sub(1, #cwd_prefix) ~= cwd_prefix then
+  local file_compare = path_for_compare(file_norm)
+  if file_compare:sub(1, #cwd_prefix) ~= cwd_prefix then
     return nil
   end
 
-  return absolute_file_path:sub(#cwd_prefix + 1)
+  local display_prefix = cwd_norm
+  if display_prefix:sub(-1) ~= "/" then
+    display_prefix = display_prefix .. "/"
+  end
+  return file_norm:sub(#display_prefix + 1)
+end
+
+---@param cwd string
+---@param file_path string
+---@return string|nil
+local function cwd_relative_path(cwd, file_path)
+  return M._relative_under_cwd(real_path(cwd), real_path(file_path))
 end
 
 ---@param start_line number
